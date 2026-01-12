@@ -1,0 +1,666 @@
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>::PGraphOrient() {
+    vpGORlisteSommets = vector<TSommet*>();
+    vpGORlisteArcs = vector<TArc*>();
+}
+
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>::PGraphOrient(const PGraphOrient& GORparam) {
+    try {
+        // Copie des sommets
+        for (unsigned int uiBoucle = 0; uiBoucle < GORparam.vpGORlisteSommets.size(); uiBoucle++) {
+            TSommet* pSommet = new TSommet(*GORparam.vpGORlisteSommets[uiBoucle]);
+            vpGORlisteSommets.push_back(pSommet);
+        }
+        // Copie des arcs
+        for (unsigned int uiBoucle = 0; uiBoucle < GORparam.vpGORlisteArcs.size(); uiBoucle++) {
+            // Créer un nouvel arc avec les sommets copiés
+            TArc* pArcOriginal = GORparam.vpGORlisteArcs[uiBoucle];
+            TArc* pArc = new TArc(*pArcOriginal);
+            vpGORlisteArcs.push_back(pArc);
+            // Mise à jour des sommets relié par l'arc
+            GORlireSommet(pArcOriginal->ARClireSommetDep())->SOMajouterArcDep(pArc);
+            GORlireSommet(pArcOriginal->ARClireSommetArr())->SOMajouterArcArr(pArc);
+        }
+    }
+    catch (const exception& e) {
+        cerr << "Erreur lors de la copie du graphe : " << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>::PGraphOrient(vector<unsigned int> puiListSommets, vector<vector<unsigned int>> puiListArcs)
+{
+    try {
+        // Ajout des sommets
+        for (unsigned int uiIndex = 0; uiIndex < puiListSommets.size(); uiIndex++)
+        {
+            GORajouterSommet(puiListSommets[uiIndex]);
+        }
+        // Ajout des arcs
+        for (unsigned int uiIndex = 0; uiIndex < puiListArcs.size(); uiIndex++)
+        {
+			// Vérification que chaque vecteur arc est exactement entre 2 sommets
+            if (puiListArcs[uiIndex].size() != 2) {
+                throw invalid_argument("Erreur dans puiListArcs : chaque vecteur arc doit avoir exactement 2 éléments.");
+            }
+            GORajouterArc(puiListArcs[uiIndex][0], puiListArcs[uiIndex][1]);
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>::PGraphOrient(vector<TSommet*> vpListSommets, vector<TArc*> vpListArcs)
+{
+    try {
+        // Ajout des sommets
+        for (unsigned int uiIndex = 0; uiIndex < vpListSommets.size(); uiIndex++)
+        {
+            GORajouterSommet(vpListSommets[uiIndex]);
+        }
+        // Ajout des arcs
+        for (unsigned int uiIndex = 0; uiIndex < vpListArcs.size(); uiIndex++)
+        {
+            GORajouterArc(vpListArcs[uiIndex]);
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>::PGraphOrient(const char* sChemin) {
+    try {
+		// Ouverture du fichier
+        ifstream fichier(sChemin); 
+        if (!fichier) {
+            throw invalid_argument("Erreur : Ouverture du fichier impossible.");
+
+        }
+        string sLigne;
+        unsigned int uiSommets = 0;
+        unsigned int uiArcs = 0;
+        vector<unsigned int> vSommets;
+        vector<vector<unsigned int>> vvArcs;
+		// Lecture du fichier et extraction des données
+        while (getline(fichier, sLigne)) {
+            if (sLigne.find("NBSommets=") == 0) {
+                uiSommets = stoi(sLigne.substr(10));
+            }
+            else if (sLigne.find("NBArcs=") == 0) {
+                uiArcs = stoi(sLigne.substr(7));
+            }
+            else if (sLigne.find("Numero=") != string::npos) {
+                unsigned int uiSommet = stoi(sLigne.substr(7));
+                vSommets.push_back(uiSommet);
+            }
+            else if (sLigne.find("Debut=") != string::npos) {
+                unsigned int uiArcDep = stoi(sLigne.substr(sLigne.find("Debut=") + 6, sLigne.find(",", sLigne.find("Debut=") + 6) - sLigne.find("Debut=") + 6));
+                unsigned int uiArcArr = stoi(sLigne.substr(sLigne.find("Fin=") + 4));
+                vvArcs.push_back({ uiArcDep, uiArcArr });
+            }
+        }
+        fichier.close();
+        if (vSommets.size() != uiSommets) {
+            throw invalid_argument("Erreur : Le nombre de sommets dans le fichier ne correspond pas à la liste des sommets.");
+        }
+        if (vvArcs.size() != uiArcs) {
+            throw invalid_argument("Erreur : Le nombre d'arcs dans le fichier ne correspond pas à la liste des arcs.");
+        }
+		// Création du graphe à partir des données lues
+        for (unsigned int uiIndex = 0; uiIndex < vSommets.size(); uiIndex++)
+        {
+            GORajouterSommet(vSommets[uiIndex]);
+        }
+        for (unsigned int uiIndex = 0; uiIndex < vvArcs.size(); uiIndex++)
+        {
+            GORajouterArc(vvArcs[uiIndex][0], vvArcs[uiIndex][1]);
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>::~PGraphOrient() {
+    // Destruction des sommets
+    for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteSommets.size(); uiBoucle++) {
+        delete vpGORlisteSommets[uiBoucle];
+    }
+	// Destruction des arcs
+    for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteArcs.size(); uiBoucle++) {
+        delete vpGORlisteArcs[uiBoucle];
+    }
+}
+
+template <class TSommet, class TArc> PGraphOrient<TSommet, TArc>& PGraphOrient<TSommet, TArc>::operator=(const PGraphOrient& GORparam) {
+    if (this != &GORparam) {
+        // Supréssion de la mémoire 
+        for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteSommets.size(); uiBoucle++) {
+            delete vpGORlisteSommets[uiBoucle];
+        }
+        for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteArcs.size(); uiBoucle++) {
+            delete vpGORlisteArcs[uiBoucle];
+        }
+        vpGORlisteSommets.clear();
+        vpGORlisteArcs.clear();
+        // Copie des sommets
+        for (unsigned int uiBoucle = 0; uiBoucle < GORparam.vpGORlisteSommets.size(); uiBoucle++) {
+            TSommet* pSommet = new TSommet(*GORparam.vpGORlisteSommets[uiBoucle]);
+            vpGORlisteSommets.push_back(pSommet);
+        }
+        // Copie des arcs
+        for (unsigned int uiBoucle = 0; uiBoucle < GORparam.vpGORlisteArcs.size(); uiBoucle++) {
+            // Créer un nouvel arc avec les sommets copiés
+            TArc* pArcOriginal = GORparam.vpGORlisteArcs[uiBoucle];
+            TArc* pArc = new TArc(*pArcOriginal);
+            vpGORlisteArcs.push_back(pArc);
+            // Mise à jour des sommets relié par l'arc
+            GORlireSommet(pArcOriginal->ARClireSommetDep())->SOMajouterArcDep(pArc);
+            GORlireSommet(pArcOriginal->ARClireSommetArr())->SOMajouterArcArr(pArc);
+        }
+    }
+    return *this;
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORafficherGraphe(bool bAfficherInfoSommet, bool bAfficherInfoArcs) {
+	// Affichage des sommets
+    cout << "Sommets du graphe :" << endl;
+    for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteSommets.size(); uiBoucle++) {
+        vpGORlisteSommets[uiBoucle]->SOMafficherSommet(bAfficherInfoSommet);
+    }
+	// Affichage des arcs
+    cout << "Arcs du graphe :" << endl;
+    for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteArcs.size(); uiBoucle++) {
+        vpGORlisteArcs[uiBoucle]->ARCafficherArc(bAfficherInfoArcs);
+    }
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORajouterArc(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+    try {
+        // Vérification si les sommets de départ et d'arrivée existent  
+        if (!GORsommetEstDansGraphe(uiSommetDep)) {
+            throw invalid_argument("Erreur : Le sommet de départ n'existe pas.");
+        }
+        if (!GORsommetEstDansGraphe(uiSommetArr)) {
+            throw invalid_argument("Erreur : Le sommet d'arrivée n'existe pas.");
+        }
+        // Vérification si un arc entre le sommet de départ et d'arrivée existe déjà  
+        if (GORexisteArcEntre(uiSommetDep, uiSommetArr)) {
+            throw invalid_argument("Erreur : Un arc entre ces sommets existe déjà.");
+        }
+		// Vérification si les sommets de départ et d'arrivée sont identiques
+		if (uiSommetDep == uiSommetArr) {
+			throw invalid_argument("Erreur : Un arc ne peut pas exister entre lui-même et lui-même.");
+		}
+        // Création et ajout de l'arc  
+        TArc* pArc = new TArc(uiSommetDep, uiSommetArr);
+        vpGORlisteArcs.push_back(pArc);
+        // Mise à jour des sommets relié par l'arc
+        GORlireSommet(uiSommetDep)->SOMajouterArcDep(pArc);
+        GORlireSommet(uiSommetArr)->SOMajouterArcArr(pArc);
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORajouterSommet(unsigned int uiNumSommet) {
+    try {
+        // Vérification si le sommet existe déjà  
+        if (GORsommetEstDansGraphe(uiNumSommet)) {
+            throw invalid_argument("Erreur : Le sommet existe déjà.");
+        }
+        // Création et ajout du sommet  
+        TSommet* pSommet = new TSommet(uiNumSommet);
+        vpGORlisteSommets.push_back(pSommet);
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORmodifierArc(unsigned int uiSommetDep, unsigned int uiSommetArr, unsigned int uiSommetDepDeux, unsigned int uiSommetArrDeux) {  
+   try {  
+       // Vérification si l'arc initial existe  
+       if (!GORexisteArcEntre(uiSommetDep, uiSommetArr)) {  
+           throw invalid_argument("Erreur : L'arc initial n'existe pas.");  
+       }  
+       // Vérification si le nouvel arc existe déjà  
+       if (GORexisteArcEntre(uiSommetDepDeux, uiSommetArrDeux)) {  
+           throw invalid_argument("Erreur : Le nouvel arc existe déjà.");  
+       }
+       if (uiSommetDepDeux == uiSommetArrDeux) {
+           throw invalid_argument("Erreur : Un arc ne peut pas exister entre lui-même et lui-même.");
+       }
+       // Recherche l'arc initial
+       TArc* pARCarcModifier = GORlireArc(uiSommetDep,uiSommetArr); 
+       // Mise à jour des sommets liés à l'arc initial  
+       GORlireSommet(uiSommetDep)->SOMsupprimerArcDep(pARCarcModifier);
+       GORlireSommet(uiSommetArr)->SOMsupprimerArcArr(pARCarcModifier);
+       // Modification des sommets de départ et d'arrivée de l'arc  
+       pARCarcModifier->ARCmodifierSommetDep(uiSommetDepDeux);  
+       pARCarcModifier->ARCmodifierSommetArr(uiSommetArrDeux);  
+       // Mise à jour des sommets liés au nouvel arc  
+       GORlireSommet(uiSommetDepDeux)->SOMajouterArcDep(pARCarcModifier);
+       GORlireSommet(uiSommetArrDeux)->SOMajouterArcArr(pARCarcModifier);
+   }  
+   catch (const exception& e) {  
+       cerr << e.what() << endl;  
+   }  
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORmodifierSommet(unsigned int uiSommetInit, unsigned int uiNvxSommet) {
+    try {
+        // Vérification si le sommet initial existe 
+        if (!GORsommetEstDansGraphe(uiSommetInit)) {
+            throw invalid_argument("Erreur : Le sommet initial n'existe pas.");
+        }
+        // Vérification si le nouveau sommet existe déjà
+        if (GORsommetEstDansGraphe(uiNvxSommet)) {
+            throw invalid_argument("Erreur : Le nouveau sommet existe déjà.");
+        }
+        // Modification du numéro du sommet  
+        TSommet* pSOMsommet = GORlireSommet(uiSommetInit);
+        pSOMsommet->SOMmodifierNumSommet(uiNvxSommet);
+		// Mise à jour des arcs liés au sommet
+        for (unsigned int uiIndex = 0; uiIndex < pSOMsommet->SOMgetListeArcsDep().size(); uiIndex++) {
+            pSOMsommet->SOMgetListeArcsDep()[uiIndex]->ARCmodifierSommetDep(uiNvxSommet);
+        }
+        for (unsigned int uiIndex = 0; uiIndex < pSOMsommet->SOMgetListeArcsArr().size(); uiIndex++) {
+            pSOMsommet->SOMgetListeArcsArr()[uiIndex]->ARCmodifierSommetArr(uiNvxSommet);
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORsupprimerArc(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+    try {
+        // Vérification si l'arc existe  
+        if (!GORexisteArcEntre(uiSommetDep, uiSommetArr)) {
+            throw invalid_argument("Erreur : L'arc n'existe pas.");
+        }
+        // Recherche et suppression de l'arc  
+        TArc* pARCarcSuppr = nullptr;
+        for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteArcs.size(); uiBoucle++) {
+            if (vpGORlisteArcs[uiBoucle]->ARClireSommetDep() == uiSommetDep &&
+                vpGORlisteArcs[uiBoucle]->ARClireSommetArr() == uiSommetArr) {
+                pARCarcSuppr = vpGORlisteArcs[uiBoucle];
+                vpGORlisteArcs.erase(vpGORlisteArcs.begin() + uiBoucle);
+                break;
+            }
+        }
+        // Mise à jour des sommets relié par cette arc  
+        GORlireSommet(uiSommetDep)->SOMsupprimerArcDep(pARCarcSuppr);
+        GORlireSommet(uiSommetArr)->SOMsupprimerArcArr(pARCarcSuppr);
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORsupprimerSommet(unsigned int uiSommet) {
+    try {
+        // Vérification si le sommet existe
+        if (!GORsommetEstDansGraphe(uiSommet)) {
+            throw invalid_argument("Erreur : Le sommet n'existe pas.");
+        }
+		// Recherche du sommet à supprimer
+        TSommet* pSOMsommetSuppr = GORlireSommet(uiSommet);
+        // Suppression des arcs de départ du sommet
+        vector<TArc*> listeDepBase = pSOMsommetSuppr->SOMgetListeArcsDep();
+        for (unsigned int uiIndex = 0; uiIndex < listeDepBase.size(); uiIndex++) {
+            GORsupprimerArc(listeDepBase[uiIndex]);
+        }
+        // Suppression des arcs d'arrivée du sommet
+        vector<TArc*> listeArrBase = pSOMsommetSuppr->SOMgetListeArcsArr();
+        for (unsigned int uiIndex = 0; uiIndex < listeArrBase.size(); uiIndex++) {
+            GORsupprimerArc(listeArrBase[uiIndex]);
+        }
+		// Suppression du sommet
+        for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteSommets.size(); uiBoucle++) {
+            if (vpGORlisteSommets[uiBoucle]->SOMlireNumSommet() == uiSommet) {
+                vpGORlisteSommets.erase(vpGORlisteSommets.begin() + uiBoucle);
+                break;
+            }
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> bool PGraphOrient<TSommet, TArc>::GORsommetEstDansGraphe(unsigned int uiSommet) {
+    for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteSommets.size(); uiBoucle++) {
+        if (vpGORlisteSommets[uiBoucle]->SOMlireNumSommet() == uiSommet) {
+            return true;
+        }
+    }
+    return false;
+}
+
+template <class TSommet, class TArc> bool PGraphOrient<TSommet, TArc>::GORexisteArcEntre(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+    // Vérification si les sommets existent
+    if (!GORsommetEstDansGraphe(uiSommetDep)) {
+        throw invalid_argument("Erreur : Le sommet de départ n'existe pas.");
+    }
+    if (!GORsommetEstDansGraphe(uiSommetArr)) {
+        throw invalid_argument("Erreur : Le sommet d'arrivée n'existe pas.");
+    }
+    // Vérification si l'arc existe entre les sommets  
+    for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteArcs.size(); uiBoucle++) {
+        if (vpGORlisteArcs[uiBoucle]->ARClireSommetDep() == uiSommetDep &&
+            vpGORlisteArcs[uiBoucle]->ARClireSommetArr() == uiSommetArr) {
+            return true;
+        }
+    }
+    return false;
+}
+
+template <class TSommet, class TArc> bool PGraphOrient<TSommet, TArc>::GORestSommetIsole(unsigned int uiSommet) {
+    // Vérifie si le sommet existe 
+    if (!GORsommetEstDansGraphe(uiSommet)) {
+        throw invalid_argument("Erreur : Le sommet n'existe pas.");
+    }
+    TSommet* pSOMsommet = GORlireSommet(uiSommet);
+        if (pSOMsommet->SOMgetListeArcsDep().empty() &&
+            pSOMsommet->SOMgetListeArcsArr().empty()) {
+            return true;
+        }
+    return false;
+}
+
+
+template <class TSommet, class TArc> vector<TSommet*> PGraphOrient<TSommet, TArc>::GORlisterSommetsAccessible(unsigned int uiSommet) {
+    vector<TSommet*> vSommetsAccessible;
+    try {
+        // Vérification si le sommet existe
+        if (!GORsommetEstDansGraphe(uiSommet)) {
+            throw invalid_argument("Erreur : Le sommet n'existe pas.");
+        }
+		// Récupération des arcs de départ du sommet
+        vector<TArc*> arcsDepBase = GORlireSommet(uiSommet)->SOMgetListeArcsDep();
+        for (unsigned int uiArc = 0; uiArc < arcsDepBase.size(); uiArc++) {
+            TArc* pARCarc = arcsDepBase[uiArc];
+            vSommetsAccessible.push_back(GORlireSommet(pARCarc->ARClireSommetArr()));
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+    return vSommetsAccessible;
+}
+
+template <class TSommet, class TArc> vector<TSommet*> PGraphOrient<TSommet, TArc>::GORlisterSommetsQuiOntAcces(unsigned int uiSommet) {
+
+    vector<TSommet*> vSommetsAccessible;
+    try {
+        // Vérification si le sommet existe
+        if (!GORsommetEstDansGraphe(uiSommet)) {
+            throw invalid_argument("Erreur : Le sommet n'existe pas.");
+        }
+		// Récupération de la liste d’arcs qui arrivent sur le sommet
+        vector<TArc*> vpArcsArrBase = GORlireSommet(uiSommet)->SOMgetListeArcsArr();
+        for (unsigned int uiArc = 0; uiArc < vpArcsArrBase.size(); uiArc++) {
+            TArc* pArc = vpArcsArrBase[uiArc];
+            vSommetsAccessible.push_back(GORlireSommet(pArc->ARClireSommetDep()));
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+    return vSommetsAccessible;
+}
+
+template <class TSommet, class TArc> inline TArc* PGraphOrient<TSommet, TArc>::GORlireArc(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+    try {
+        // Vérification si l'arc existe
+        if (!GORexisteArcEntre(uiSommetDep, uiSommetArr)) {
+            throw invalid_argument("Erreur : Il n'y a pas d'arc entre ces sommets.");
+        }
+		// Recherche et renvoie de l'arc
+        for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteArcs.size(); uiBoucle++) {
+            if (vpGORlisteArcs[uiBoucle]->ARClireSommetDep() == uiSommetDep &&
+                vpGORlisteArcs[uiBoucle]->ARClireSommetArr() == uiSommetArr) {
+                return vpGORlisteArcs[uiBoucle];
+            }
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> inline TSommet* PGraphOrient<TSommet, TArc>::GORlireSommet(unsigned int uiNumSommet) {
+    try {
+        // Vérification si le sommet existe
+        if (!GORsommetEstDansGraphe(uiNumSommet)) {
+            throw invalid_argument("Erreur : Le sommet n'existe pas.");
+        }
+		// Recherche et renvoie du sommet
+        for (unsigned int uiBoucle = 0; uiBoucle < vpGORlisteSommets.size(); uiBoucle++) {
+            if (vpGORlisteSommets[uiBoucle]->SOMlireNumSommet() == uiNumSommet) {
+                return vpGORlisteSommets[uiBoucle];
+            }
+        }
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORajouterArc(TArc* pARCarc) {
+    try {
+        // Vérification si les sommets de départ et d'arrivée existent  
+        if (!GORsommetEstDansGraphe(pARCarc->ARClireSommetDep())) {
+            throw invalid_argument("Erreur : Le sommet de départ n'existe pas.");
+        }
+        if (!GORsommetEstDansGraphe(pARCarc->ARClireSommetArr())) {
+            throw invalid_argument("Erreur : Le sommet d'arrivée n'existe pas.");
+        }
+        // Vérification si un arc entre le sommet de départ et le sommet d'arrivée existe déjà  
+        if (GORexisteArcEntre(pARCarc->ARClireSommetDep(), pARCarc->ARClireSommetArr())) {
+            throw invalid_argument("Erreur : Un arc entre ces sommets existe déjà.");
+        }
+		// Vérification si les sommets de départ et d'arrivée sont identiques
+        if (pARCarc->ARClireSommetDep() == pARCarc->ARClireSommetArr()) {
+            throw invalid_argument("Erreur : Un arc ne peut pas exister entre lui-même et lui-même.");
+        }
+        // Ajout de l'arc au graphe  
+        vpGORlisteArcs.push_back(pARCarc);
+		// Mise à jour des sommets relié par l'arc  
+        GORlireSommet(pARCarc->ARClireSommetDep())->SOMajouterArcDep(pARCarc);
+        GORlireSommet(pARCarc->ARClireSommetArr())->SOMajouterArcArr(pARCarc);
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORajouterSommet(TSommet* pSOMsommet) {
+	try {
+		// Vérification si le sommet existe déjà  
+		if (GORsommetEstDansGraphe(pSOMsommet->SOMlireNumSommet())) {
+			throw invalid_argument("Erreur : Le sommet existe déjà.");
+		}
+		if (pSOMsommet->SOMgetListeArcsDep().size() != 0 || pSOMsommet->SOMgetListeArcsArr().size() != 0) {
+			throw invalid_argument("Erreur : Le sommet ne doit pas avoir d'arcs associés.");
+		}
+		// Ajout du nouveau sommet  
+		vpGORlisteSommets.push_back(pSOMsommet);
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}
+
+template <class TSommet, class TArc> inline vector<TSommet*> PGraphOrient<TSommet, TArc>::GORlisterSommetsGraphe() {
+    return vpGORlisteSommets;
+}
+template <class TSommet, class TArc> inline vector<TArc*> PGraphOrient<TSommet, TArc>::GORlisterArcsGraphe() {
+    return vpGORlisteArcs;
+}
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORmodifierArc(TArc* pARCarc, TSommet* pSOMsommetDep, TSommet* pSOMsommetArr) {
+    GORmodifierArc(pARCarc->ARClireSommetDep(), pARCarc->ARClireSommetArr(), pSOMsommetDep->SOMlireNumSommet(), pSOMsommetArr->SOMlireNumSommet());
+}
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORmodifierSommet(TSommet* pSOMsommet, unsigned int uiNvxSommet) {
+    GORmodifierSommet(pSOMsommet->SOMlireNumSommet(), uiNvxSommet);
+}
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORsupprimerArc(TArc* pARCarc) {
+   GORsupprimerArc(pARCarc->ARClireSommetDep(), pARCarc->ARClireSommetArr());
+}
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORsupprimerSommet(TSommet* pSOMsommet) {
+    GORsupprimerSommet(pSOMsommet->SOMlireNumSommet());
+}
+template <class TSommet, class TArc> bool PGraphOrient<TSommet, TArc>::GORsommetEstDansGraphe(TSommet* pSOMsommet) {
+    return GORsommetEstDansGraphe(pSOMsommet->SOMlireNumSommet());
+}
+template <class TSommet, class TArc> bool PGraphOrient<TSommet, TArc>::GORexisteArcEntre(TSommet* pSOMsommetDep, TSommet* pSOMsommetArr) {
+    return GORexisteArcEntre(pSOMsommetDep->SOMlireNumSommet(), pSOMsommetArr->SOMlireNumSommet());
+
+}
+template <class TSommet, class TArc> bool PGraphOrient<TSommet, TArc>::GORestSommetIsole(TSommet* pSOMsommet) {
+    return GORestSommetIsole(pSOMsommet->SOMlireNumSommet());
+}
+template <class TSommet, class TArc> vector<TSommet*> PGraphOrient<TSommet, TArc>::GORlisterSommetsAccessible(TSommet* pSOMsommet) {
+    return GORlisterSommetsAccessible(pSOMsommet->SOMlireNumSommet());
+}
+template <class TSommet, class TArc> vector<TSommet*> PGraphOrient<TSommet, TArc>::GORlisterSommetsQuiOntAcces(TSommet* pSOMsommet) {
+    return GORlisterSommetsQuiOntAcces(pSOMsommet->SOMlireNumSommet());
+}
+template <class TSommet, class TArc> void PGraphOrient<TSommet, TArc>::GORinverserGraphe() {
+    vector<TArc*> vpListeArcsInverse;
+    // Copie des arcs originaux
+    vector<TArc*> vpListeArcsOriginaux = vpGORlisteArcs;
+	// Inversion des arcs originaux
+    for (unsigned int uiIndex = 0; uiIndex < vpListeArcsOriginaux.size(); uiIndex++) {
+        TArc* pArcInverse = new TArc(vpListeArcsOriginaux[uiIndex]->ARClireSommetArr(),vpListeArcsOriginaux[uiIndex]->ARClireSommetDep());
+        vpListeArcsInverse.push_back(pArcInverse);
+    }
+    // Suppréssion des arcs originaux
+    for (unsigned int uiIndex = 0; uiIndex < vpListeArcsOriginaux.size(); uiIndex++) {
+        GORsupprimerArc(vpListeArcsOriginaux[uiIndex]);
+    }
+    // Ajout des arcs inversés
+    for (unsigned int uiIndex = 0; uiIndex < vpListeArcsInverse.size(); uiIndex++) {
+        GORajouterArc(vpListeArcsInverse[uiIndex]);
+    }
+}
+
+template <class TSommet, class TArc> vector<TSommet*> PGraphOrient<TSommet, TArc>::GORcycleHamilton(unsigned int uiSommetOrigine)
+{
+   
+    try {        
+        // Initialisation
+        vector<TSommet*> vpCycle;
+        vector<TSommet*> vpListePotentiel = GORlisterSommetsAccessible(uiSommetOrigine);
+        // Insertion du sommet d'origine dans le cycle
+        vpCycle.push_back(GORlireSommet(uiSommetOrigine));
+
+        // Vérification tous les sommets sont doublement reliés
+        vector<TSommet*> vpVerficationToutLesSommetsSontRelie = vpListePotentiel;
+        vpVerficationToutLesSommetsSontRelie.push_back(GORlireSommet(uiSommetOrigine));
+
+        for (unsigned int uiIndex=0;uiIndex < vpVerficationToutLesSommetsSontRelie.size();uiIndex++) {
+            unsigned int uiCompteur = 0;
+            vector<TSommet*> vpTestSommet = GORlisterSommetsAccessible(vpVerficationToutLesSommetsSontRelie[uiIndex]->SOMlireNumSommet());
+            for (unsigned int uiBoucle = 0;uiBoucle < vpTestSommet.size();uiBoucle++) {
+                if (find(vpVerficationToutLesSommetsSontRelie.begin(), vpVerficationToutLesSommetsSontRelie.end(), vpTestSommet[uiBoucle]) != vpVerficationToutLesSommetsSontRelie.end()) {
+                    uiCompteur++;
+                }
+            }
+            if (uiCompteur != vpVerficationToutLesSommetsSontRelie.size() - 1) {
+                throw invalid_argument("Erreur: Graphe Non Hamiltonien tout les sommets doivent être reliées entre eux.");
+            }
+        }
+        vpVerficationToutLesSommetsSontRelie = GORlisterSommetsQuiOntAcces(uiSommetOrigine);
+        vpVerficationToutLesSommetsSontRelie.push_back(GORlireSommet(uiSommetOrigine));
+
+        for (unsigned int uiIndex = 0;uiIndex < vpVerficationToutLesSommetsSontRelie.size();uiIndex++) {
+            unsigned int uiCompteur = 0;
+            vector<TSommet*> vpTestSommet = GORlisterSommetsAccessible(vpVerficationToutLesSommetsSontRelie[uiIndex]->SOMlireNumSommet());
+            for (unsigned int uiBoucle = 0;uiBoucle < vpTestSommet.size();uiBoucle++) {
+                if (find(vpVerficationToutLesSommetsSontRelie.begin(), vpVerficationToutLesSommetsSontRelie.end(), vpTestSommet[uiBoucle]) != vpVerficationToutLesSommetsSontRelie.end()) {
+                    uiCompteur++;
+                }
+            }
+            if (uiCompteur != vpVerficationToutLesSommetsSontRelie.size() - 1) {
+                throw invalid_argument("Erreur: Graphe Non Hamiltonien tout les sommets doivent être reliées entre eux.");
+            }
+        }
+
+        // Recherche du sommet le plus éloigné de l'origine
+        vector<TArc*> vpcandidats = GORlireSommet(uiSommetOrigine)->SOMgetListeArcsDep();
+        int idistMax = vpcandidats[0]->ARClireInfo();
+        TArc* pArcarcDistMax = vpcandidats[0];
+        for (unsigned int uiIndex = 0;uiIndex < vpcandidats.size();uiIndex++) {
+            if (vpcandidats[uiIndex]->ARClireInfo() > idistMax) {
+                idistMax = vpcandidats[uiIndex]->ARClireInfo();
+                pArcarcDistMax = vpcandidats[uiIndex];
+            }
+        }
+		// Ajout du sommet le plus éloigné dans le cycle et suppression de la liste des candidats
+        vpListePotentiel.erase(find(vpListePotentiel.begin(), vpListePotentiel.end(), GORlireSommet(pArcarcDistMax->ARClireSommetArr())));
+        vpCycle.push_back(GORlireSommet(pArcarcDistMax->ARClireSommetArr()));
+		// Second ajout du sommet d'origine dans le cycle
+        vpCycle.push_back(GORlireSommet(uiSommetOrigine));
+        //Tant que tous les sommets ne sont pas dans cycle Faire 
+        while (!vpListePotentiel.empty()) {
+            int iMaxDistMin = -1;
+            TSommet* pSomMaxcand = new TSommet();
+            //Soit pSomMaxcand le somment absent du cycle dont la distance minimale depuis un sommet déjà visité est maximale
+            for (unsigned int uiboucle = 0; uiboucle < vpListePotentiel.size();uiboucle++) {
+                int iDistMin = GORlireArc(vpListePotentiel[uiboucle]->SOMlireNumSommet(), vpCycle[0]->SOMlireNumSommet())->ARClireInfo();
+                TSommet* pSomMincand = new TSommet();
+                for (unsigned uiindex = 0; uiindex < vpCycle.size() - 1;uiindex++) { //-1 pour pas ne pas prendre en compte en doublons le dernier element qui est aussi le sommet d'origine
+                    if (GORlireArc(vpListePotentiel[uiboucle]->SOMlireNumSommet(), vpCycle[uiindex]->SOMlireNumSommet())->ARClireInfo() < iDistMin) {
+                        iDistMin = GORlireArc(vpListePotentiel[uiboucle]->SOMlireNumSommet(), vpCycle[uiindex]->SOMlireNumSommet())->ARClireInfo();
+                        pSomMincand = GORlireSommet(GORlireArc(vpListePotentiel[uiboucle]->SOMlireNumSommet(), vpCycle[uiindex]->SOMlireNumSommet())->ARClireSommetDep());
+                    }
+                }
+                if (iMaxDistMin < iDistMin) {
+                    iMaxDistMin = iDistMin;
+                    pSomMaxcand = pSomMincand;
+                }
+            }
+            // Trouver la paire de sommets d'emplacement (uiIndex,uiIndex+1) dans cycle qui minimise distSommetuiIndexPSomMaxcand + distPSomMaxcandSommetuiIndex+1 - distSommetuiIndexSommetuiIndex+1
+             int iMinnvx = numeric_limits< int>::max();
+             int iIndiceInsertion = 0;
+            for (unsigned int uiIndex = 0; uiIndex < vpCycle.size() - 1;uiIndex++) { //-1 pour pas avoir index out of list
+                //distSommetuiIndexPSomMaxcand
+                 int distSommetuiIndexPSomMaxcand = GORlireArc(vpCycle[uiIndex]->SOMlireNumSommet(), pSomMaxcand->SOMlireNumSommet())->ARClireInfo();
+                //distPSomMaxcandSommetuiIndex + 1
+                 int distPSomMaxcandSommetuiIndexP1 = GORlireArc(pSomMaxcand->SOMlireNumSommet(), vpCycle[uiIndex + 1]->SOMlireNumSommet())->ARClireInfo();
+                //distSommetuiIndexSommetuiIndex + 1
+                 int distSommetuiIndexSommetuiIndexP1 = GORlireArc(vpCycle[uiIndex]->SOMlireNumSommet(), vpCycle[uiIndex + 1]->SOMlireNumSommet())->ARClireInfo();
+                
+                 if (distSommetuiIndexPSomMaxcand + distPSomMaxcandSommetuiIndexP1 - distSommetuiIndexSommetuiIndexP1 < iMinnvx) {
+                    // conserver le uiIndex+1
+                    iIndiceInsertion = uiIndex + 1;
+                    iMinnvx = distSommetuiIndexPSomMaxcand + distPSomMaxcandSommetuiIndexP1 - distSommetuiIndexSommetuiIndexP1;
+                 }
+            }
+            vpCycle.insert(vpCycle.begin() + iIndiceInsertion, pSomMaxcand);
+            vpListePotentiel.erase(find(vpListePotentiel.begin(), vpListePotentiel.end(), pSomMaxcand));
+        }
+        return vpCycle;
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}
+template <class TSommet, class TArc> unsigned int PGraphOrient<TSommet, TArc>::GORcalculerCoutCycle(vector<TSommet*> vpCycle) {
+
+    try {
+        unsigned int uiCout = 0;
+        for (unsigned int uiIndex = 0; uiIndex < vpCycle.size() - 1; uiIndex++) {
+            uiCout += GORlireArc(vpCycle[uiIndex]->SOMlireNumSommet(), vpCycle[uiIndex + 1]->SOMlireNumSommet())->ARClireInfo();
+        }
+        return uiCout;
+
+    }
+    catch (const exception& e) {
+        cerr << e.what() << endl;
+    }
+}

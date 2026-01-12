@@ -1,0 +1,68 @@
+#pragma once
+
+template <class TSommet, class TArc>PGraph<TSommet, TArc>::PGraph(): PGraphOrient<TSommet, TArc>() {}
+
+template <class TSommet, class TArc>PGraph<TSommet, TArc>::PGraph(const PGraph& graphe) : PGraphOrient<TSommet, TArc>(graphe) {}
+template <class TSommet, class TArc>PGraph<TSommet, TArc>::~PGraph() {}
+template <class TSommet, class TArc> void PGraph<TSommet, TArc>::GORajouterArc(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+	try{
+		PGraphOrient<TSommet, TArc>::GORajouterArc(uiSommetDep, uiSommetArr);
+		PGraphOrient<TSommet, TArc>::GORajouterArc(uiSommetArr, uiSommetDep);
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}
+
+template <class TSommet, class TArc> void PGraph<TSommet, TArc>::GORajouterArc(TArc* pARCarc) {
+	try{
+		PGraphOrient<TSommet, TArc>::GORajouterArc(pARCarc);
+		TArc* pARCarcDeux = new TArc(*pARCarc);
+		pARCarcDeux->ARCmodifierSommetArr(pARCarc->ARClireSommetDep());
+		pARCarcDeux->ARCmodifierSommetDep(pARCarc->ARClireSommetArr());
+		PGraphOrient<TSommet, TArc>::GORajouterArc(pARCarcDeux);
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}
+
+template <class TSommet, class TArc> void PGraph<TSommet, TArc>::GORmodifierArc(unsigned int uiSommetDep, unsigned int uiSommetArr, unsigned int uiSommetDepDeux, unsigned int uiSommetArrDeux) {
+	try{
+		PGraphOrient<TSommet, TArc>::GORmodifierArc(uiSommetDep, uiSommetArr, uiSommetDepDeux, uiSommetArrDeux);
+		PGraphOrient<TSommet, TArc>::GORmodifierArc(uiSommetArr, uiSommetDep, uiSommetArrDeux, uiSommetDepDeux);
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}
+
+template <class TSommet, class TArc> void PGraph<TSommet, TArc>::GORmodifierArc(TArc* pARCarc, TSommet* pSOMsommetDep, TSommet* pSOMsommetArr) {
+	try {
+		PGraphOrient<TSommet, TArc>::GORmodifierArc(pARCarc->ARClireSommetArr(), pARCarc->ARClireSommetDep(), pSOMsommetArr->SOMlireNumSommet(), pSOMsommetDep->SOMlireNumSommet());
+		PGraphOrient<TSommet, TArc>::GORmodifierArc(pARCarc, pSOMsommetDep, pSOMsommetArr);
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}
+
+template <class TSommet, class TArc> void PGraph<TSommet, TArc>::GORsupprimerArc(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+	try{
+		PGraphOrient<TSommet, TArc>::GORsupprimerArc(uiSommetDep, uiSommetArr);
+		PGraphOrient<TSommet, TArc>::GORsupprimerArc(uiSommetArr, uiSommetDep);
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}
+
+template <class TSommet, class TArc> void PGraph<TSommet, TArc>::GORsupprimerArc(TArc* pARCarc) {
+	try {
+		PGraphOrient<TSommet, TArc>::GORsupprimerArc(pARCarc->ARClireSommetArr(), pARCarc->ARClireSommetDep());
+		PGraphOrient<TSommet, TArc>::GORsupprimerArc(pARCarc->ARClireSommetDep(), pARCarc->ARClireSommetArr());
+	}
+	catch (const exception& e) {
+		cerr << e.what() << endl;
+	}
+}

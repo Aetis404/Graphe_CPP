@@ -1,0 +1,99 @@
+#include "PSommet.h"
+template <class TArc, class TInfo> PSommet <TArc, TInfo>::PSommet() {
+	uiSOMnum = 0;
+	tSOMinfo =TInfo();
+	vector<TArc*> vpSOMlisteArcsArr;
+	vector<TArc*> vpSOMlisteArcsDep;
+}
+
+template <class TArc, class TInfo> PSommet<TArc, TInfo>::PSommet(const PSommet& SOMparam) {
+	uiSOMnum = SOMparam.uiSOMnum;
+	tSOMinfo = SOMparam.tSOMinfo;
+	for (unsigned int uiBoucle = 0; uiBoucle < SOMparam.vpSOMlisteArcsArr.size(); uiBoucle++) {
+		vpSOMlisteArcsArr.push_back(new TArc(*SOMparam.vpSOMlisteArcsArr[uiBoucle]));
+	}
+	for (unsigned int uiBoucle = 0; uiBoucle < SOMparam.vpSOMlisteArcsDep.size(); uiBoucle++) {
+		vpSOMlisteArcsDep.push_back(new TArc(*SOMparam.vpSOMlisteArcsDep[uiBoucle]));
+	}
+}
+
+template <class TArc, class TInfo> inline const unsigned int PSommet<TArc, TInfo>::SOMlireNumSommet() {
+	return uiSOMnum;
+};
+
+template <class TArc, class TInfo> PSommet<TArc, TInfo>::PSommet(unsigned int uiNumSommet) {
+	uiSOMnum = uiNumSommet;
+	tSOMinfo = TInfo();
+	vector<TArc*> vpSOMlisteArcsArr;
+	vector<TArc*> vpSOMlisteArcsDep;
+}
+
+template <class TArc, class TInfo> PSommet<TArc, TInfo>::PSommet(unsigned int uiNumSommet, TInfo tInfo) {
+	uiSOMnum = uiNumSommet;
+	tSOMinfo = tInfo;
+	vector<TArc*> vpSOMlisteArcsArr;
+	vector<TArc*> vpSOMlisteArcsDep;
+}
+
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMmodifierNumSommet(unsigned int uiNumSommet) {
+	uiSOMnum = uiNumSommet;
+}
+
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMajouterArcDep(TArc* pARCarc) {
+	vpSOMlisteArcsDep.push_back(pARCarc);
+}
+
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMajouterArcArr(TArc* pARCarc) {
+	vpSOMlisteArcsArr.push_back(pARCarc);
+}
+
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMsupprimerArcDep(TArc* pARCarc) {
+	vpSOMlisteArcsDep.erase(find(vpSOMlisteArcsDep.begin(), vpSOMlisteArcsDep.end(), pARCarc));
+}
+
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMsupprimerArcArr(TArc* pARCarc) {
+	vpSOMlisteArcsArr.erase(find(vpSOMlisteArcsArr.begin(), vpSOMlisteArcsArr.end(), pARCarc));
+}
+
+template <class TArc, class TInfo> bool PSommet<TArc, TInfo>::SOMestDansListeArcsDep(unsigned int uiNumSommet) {
+	for (unsigned int uiIndex = 0; uiIndex < vpSOMlisteArcsDep.size(); uiIndex++) {
+		if (vpSOMlisteArcsDep[uiIndex]->ARClireSommetArr() == uiNumSommet) {
+			return true;
+		}
+	}
+	return false;
+}
+
+template <class TArc, class TInfo> bool PSommet<TArc, TInfo>::SOMestDansListeArcsArr(unsigned int uiNumSommet) {
+	for (unsigned int uiIndex = 0; uiIndex < vpSOMlisteArcsArr.size(); uiIndex++) {
+		if (vpSOMlisteArcsArr[uiIndex]->ARClireSommetDep() == uiNumSommet) {
+			return true;
+		}
+	}
+	return false;
+}
+
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMafficherSommet(bool bAfficherInfo) {
+	cout << "Sommet = " << uiSOMnum;
+	if (bAfficherInfo) {
+		cout << " Info = " << tSOMinfo;
+	}
+	cout << endl;
+
+}
+
+template <class TArc, class TInfo> vector<TArc*> PSommet<TArc, TInfo>::SOMgetListeArcsDep() {
+	return vpSOMlisteArcsDep;
+}
+
+
+template <class TArc, class TInfo>  vector<TArc*>  PSommet<TArc, TInfo>::SOMgetListeArcsArr() {
+	return vpSOMlisteArcsArr;
+}
+
+template <class TArc, class TInfo> inline const TInfo PSommet<TArc, TInfo>::SOMlireInfo() {
+	return tSOMinfo;
+}
+template <class TArc, class TInfo> void PSommet<TArc, TInfo>::SOMmodifierInfo(TInfo tInfo) {
+	tSOMinfo = tInfo;
+}

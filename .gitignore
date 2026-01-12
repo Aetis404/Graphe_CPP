@@ -1,0 +1,33 @@
+# Build directories
+x64/
+Release/
+Debug/
+.vs/
+
+# Visual Studio temporary files
+*.user
+*.exe
+*.iobj
+*.ipdb
+*.pdb
+*.ilk
+*.obj
+*.log
+*.tlog
+*.lastbuildstate
+*.recipe
+*.suo
+*.sdf
+*.opensdf
+*.db
+*.opendb
+
+# Compiled files
+*.o
+*.dll
+*.lib
+*.exp
+
+# Backup files
+*.bak
+*~

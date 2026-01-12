@@ -1,0 +1,50 @@
+template <class TInfo> PArc<TInfo>::PArc() {
+	uiARCsommetDep = 0;
+	uiARCsommetArr = 0;
+	tARCinfo = TInfo();
+}
+
+template <class TInfo> PArc<TInfo>::PArc(unsigned int uiSommetDep, unsigned int uiSommetArr, TInfo tInfo) {
+	uiARCsommetDep = uiSommetDep;
+	uiARCsommetArr = uiSommetArr;
+	tARCinfo = tInfo;
+}
+template <class TInfo> PArc<TInfo>::PArc(unsigned int uiSommetDep, unsigned int uiSommetArr) {
+	uiARCsommetArr = uiSommetArr;
+	uiARCsommetDep = uiSommetDep;
+	tARCinfo = TInfo();
+}
+
+template <class TInfo> void  PArc<TInfo>::ARCmodifierSommetDep(unsigned int uiSommet) {
+	uiARCsommetDep = uiSommet;
+}
+
+template <class TInfo> void PArc<TInfo>::ARCmodifierSommetArr(unsigned int uiSommet) {
+	uiARCsommetArr = uiSommet;
+}
+
+template <class TInfo> void PArc<TInfo>::ARCafficherArc(bool bAfficherInfo) {
+	cout << ARClireSommetDep() << "->" << ARClireSommetArr();
+	if (bAfficherInfo) {
+		cout << " Info = " << tARCinfo;
+	}
+	cout << endl;
+
+}
+
+template <class TInfo> void PArc<TInfo>::ARCmodifierInfo(TInfo tInfo) {
+	tARCinfo = tInfo;
+
+}
+
+template <class TInfo> inline const unsigned int PArc<TInfo>::ARClireSommetDep() {
+	return uiARCsommetDep;
+}
+
+template <class TInfo> inline const unsigned int PArc<TInfo>::ARClireSommetArr() {
+	return uiARCsommetArr;
+}
+
+template <class TInfo> inline const TInfo PArc<TInfo>::ARClireInfo() {
+	return tARCinfo;
+}
